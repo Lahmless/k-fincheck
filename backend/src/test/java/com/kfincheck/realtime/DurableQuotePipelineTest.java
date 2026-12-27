@@ -36,8 +36,9 @@ class DurableQuotePipelineTest {
     @TestConfiguration static class Database {
         @Bean @Primary DataSource testDataSource() throws Exception { return QuotePersistenceRepositoryTest.database(); }
     }
-    // Existing chat initialization must never access a user's local database during this test.
+    // Chat initialization must never access a user's local database, nor need chat tables in the H2 test database.
     @MockitoBean ChatHistory chatHistory;
+    @MockitoBean com.kfincheck.chat.ChatUsageGuard chatUsageGuard;
     @Autowired QuotePipeline pipeline;
     @Autowired QuoteStore store;
     @Autowired QuotePersistenceService persistence;

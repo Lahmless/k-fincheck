@@ -26,12 +26,24 @@ class OutboxProcessRecoveryTest {
             assertThat(id).matches("[0-9a-f-]{36}");
             child.destroyForcibly();
             assertThat(child.waitFor(10, TimeUnit.SECONDS)).isTrue();
-            try (var spool = new FileQuoteOutbox(directory, 100000, 10, new ObjectMapper().findAndRegisterModules())) {
+            try (var spool = openWhenLockReleased()) {
                 assertThat(spool.size()).isEqualTo(1);
                 assertThat(spool.first().message().eventId()).isEqualTo(id);
                 assertThat(spool.first().message().quote().price()).isEqualTo(70000);
             }
         } finally { child.destroyForcibly(); }
+    }
+
+    /** Windows는 프로세스가 끝난 뒤 몇 ms 늦게 파일 잠금을 푼다. 5초 안에 풀리지 않으면 실패한다. */
+    private FileQuoteOutbox openWhenLockReleased() throws Exception {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (true) {
+            try { return new FileQuoteOutbox(directory, 100000, 10, new ObjectMapper().findAndRegisterModules()); }
+            catch (java.io.IOException e) {
+                if (!e.getMessage().contains("사용 중") || System.nanoTime() > deadline) throw e;
+                Thread.sleep(10);
+            }
+        }
     }
 
     public static class Writer {

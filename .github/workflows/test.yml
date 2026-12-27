@@ -1,0 +1,77 @@
+name: 테스트
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Spring Boot (Java 21, MariaDB)
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:12.3
+        env:
+          MARIADB_DATABASE: k_fincheck
+          MARIADB_USER: ci
+          MARIADB_PASSWORD: ci-only
+          MARIADB_RANDOM_ROOT_PASSWORD: "1"
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      DB_URL: jdbc:mariadb://127.0.0.1:3306/k_fincheck?connectTimeout=3000&socketTimeout=5000
+      DB_USERNAME: ci
+      DB_PASSWORD: ci-only
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: DB 스키마 적용
+        run: docker exec -i ${{ job.services.mariadb.id }} mariadb -uci -pci-only --default-character-set=utf8mb4 k_fincheck < database/schema.sql
+      # KisApiClientIntegrationTest는 실제 KIS 서버와 키가 필요해 CI에서 뺀다.
+      - name: 테스트
+        working-directory: backend
+        run: mvn -B test -Dtest='!KisApiClientIntegrationTest'
+
+  ai-server:
+    name: FastAPI (Python)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ai_server
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: ai_server/requirements.txt
+      - run: pip install -r requirements.txt
+      - run: python -m unittest discover -s tests
+
+  dashboard:
+    name: Next.js
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: stock_dashboard
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: stock_dashboard/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: node --test tests/*.test.mjs
+      - run: npm run build

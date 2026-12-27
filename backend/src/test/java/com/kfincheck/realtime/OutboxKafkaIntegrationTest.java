@@ -30,6 +30,7 @@ import static org.awaitility.Awaitility.await;
 class OutboxKafkaIntegrationTest {
     @TempDir Path directory;
     @MockitoBean ChatHistory chatHistory;
+    @MockitoBean com.kfincheck.chat.ChatUsageGuard chatUsageGuard;
     @Autowired KafkaTemplate<String, String> kafka;
     @Autowired ObjectMapper mapper;
     @Autowired StreamProperties properties;

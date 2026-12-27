@@ -24,10 +24,13 @@ import static org.awaitility.Awaitility.await;
         "stream.persistence.enabled=false", "stream.outbox.enabled=false"
 })
 @EmbeddedKafka(partitions = 1, topics = "quotes-integration-test", kraft = true)
+@org.springframework.context.annotation.Import(DurableQuotePipelineTest.Database.class) // 사용자의 로컬 DB 대신 H2
 @DirtiesContext
 class RealtimePipelineTest {
     @org.springframework.test.context.bean.override.mockito.MockitoBean
     com.kfincheck.chat.ChatHistory chatHistory;
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    com.kfincheck.chat.ChatUsageGuard chatUsageGuard;
     @LocalServerPort int port;
     @Autowired QuotePipeline pipeline;
     @Autowired KisTradeParser parser;

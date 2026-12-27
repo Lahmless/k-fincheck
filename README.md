@@ -133,6 +133,24 @@ npm run dev
 
 브라우저에서 [http://localhost:3000](http://localhost:3000)을 엽니다. Docker Kafka를 쓰는 방법은 [실시간 시세 실행 가이드](docs/실시간_시세_실행_가이드.md)에 있습니다.
 
+### 테스트
+
+서비스 서버 테스트 일부는 실제 MariaDB를 사용합니다. 개발용 DB와 섞이지 않도록 테스트용 DB를 따로 만들고 `DB_URL`·`DB_USERNAME`·`DB_PASSWORD`로 지정하세요. `KisApiClientIntegrationTest`는 실제 KIS 서버를 호출하므로 키가 있을 때만 실행합니다.
+
+```powershell
+# 서비스 서버
+cd backend
+mvn test '-Dtest=!KisApiClientIntegrationTest'
+
+# AI 서버
+cd ai_server
+python -m unittest discover -s tests
+
+# 사용자 화면
+cd stock_dashboard
+node --test tests/*.test.mjs
+```
+
 ## 제한 사항과 출처
 
 - 시세·공시·정책 자료는 각 제공처의 이용 조건을 따르며, 화면에는 출처를 함께 표시합니다.
